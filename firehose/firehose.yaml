@@ -1,0 +1,72 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Firehose para ingestión de datos hospitalarios simulados
+
+Resources:
+
+  FirehoseLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: practica7-firehose-transform
+      Runtime: python3.12
+      Handler: index.lambda_handler
+      Role: arn:aws:iam::211125714007:role/LabRole
+      Timeout: 60
+      Code:
+        ZipFile: |
+          import json
+          import base64
+          import datetime
+
+          def lambda_handler(event, context):
+              output = []
+              for record in event['records']:
+                  try:
+                      payload = base64.b64decode(record['data']).decode('utf-8').strip()
+                      data = json.loads(payload)
+
+                      data['processing_timestamp'] = datetime.datetime.utcnow().isoformat() + "Z"
+                      partition_date = data['processing_timestamp'][:10]
+
+                      output.append({
+                          'recordId': record['recordId'],
+                          'result': 'Ok',
+                          'data': base64.b64encode(
+                              (json.dumps(data) + '\n').encode('utf-8')
+                          ).decode('utf-8'),
+                          'metadata': {
+                              'partitionKeys': {
+                                  'processing_date': partition_date
+                              }
+                          }
+                      })
+                  except Exception:
+                      output.append({
+                          'recordId': record['recordId'],
+                          'result': 'ProcessingFailed',
+                          'data': record['data']
+                      })
+
+              return {'records': output}
+
+  FirehoseStream:
+    Type: AWS::KinesisFirehose::DeliveryStream
+    Properties:
+      DeliveryStreamName: practica7-firehose
+      DeliveryStreamType: KinesisStreamAsSource
+      KinesisStreamSourceConfiguration:
+        KinesisStreamARN: arn:aws:kinesis:us-east-1:211125714007:stream/practica7-stream
+        RoleARN: arn:aws:iam::211125714007:role/LabRole
+      ExtendedS3DestinationConfiguration:
+        BucketARN: arn:aws:s3:::cn-practica7-juanfrancisco-2025
+        RoleARN: arn:aws:iam::211125714007:role/LabRole
+        DynamicPartitioningConfiguration:
+          Enabled: true
+        Prefix: raw/processing_date=!{partitionKeyFromLambda:processing_date}/
+        ErrorOutputPrefix: errors/
+        ProcessingConfiguration:
+          Enabled: true
+          Processors:
+            - Type: Lambda
+              Parameters:
+                - ParameterName: LambdaArn
+                  ParameterValue: !GetAtt FirehoseLambda.Arn

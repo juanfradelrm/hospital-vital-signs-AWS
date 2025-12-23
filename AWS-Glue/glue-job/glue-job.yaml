@@ -1,0 +1,19 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Job de AWS Glue para procesamiento de datos hospitalarios simulados
+
+Resources:
+
+  GlueJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: practica7-etl-job
+      Role: arn:aws:iam::211125714007:role/LabRole
+      Command:
+        Name: glueetl
+        ScriptLocation: s3://cn-practica7-juanfrancisco-2025/scripts/glue_etl.py
+        PythonVersion: "3"
+      GlueVersion: "4.0"
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      ExecutionProperty:
+        MaxConcurrentRuns: 1

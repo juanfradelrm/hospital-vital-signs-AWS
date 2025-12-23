@@ -1,0 +1,26 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Crawler de AWS Glue para datos hospitalarios simulados
+
+Resources:
+
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: "211125714007"
+      DatabaseInput:
+        Name: practica7_glue_db
+        Description: Base de datos para datos hospitalarios simulados
+
+  GlueCrawler:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: practica7-raw-crawler
+      Role: arn:aws:iam::211125714007:role/LabRole
+      DatabaseName: practica7_glue_db
+      Targets:
+        S3Targets:
+          - Path: s3://cn-practica7-juanfrancisco-2025/raw/
+      SchemaChangePolicy:
+        UpdateBehavior: UPDATE_IN_DATABASE
+        DeleteBehavior: DEPRECATE_IN_DATABASE
+      TablePrefix: hospital_

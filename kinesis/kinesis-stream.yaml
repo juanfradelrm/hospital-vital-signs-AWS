@@ -1,0 +1,12 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Kinesis Data Stream para la Practica 7 de Computacion en la Nube
+
+Resources:
+  Practica7KinesisStream:
+    Type: AWS::Kinesis::Stream
+    Properties:
+      Name: practica7-stream
+      #Número de shards en el stream
+      ShardCount: 1
+      #Período de retención en horas de los datos en el stream
+      RetentionPeriodHours: 24

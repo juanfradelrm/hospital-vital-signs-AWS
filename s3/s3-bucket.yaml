@@ -1,0 +1,13 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Bucket S3 para la Practica 7 de Computacion en la Nube
+
+Resources:
+  Practica7Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: cn-practica7-juanfrancisco-2025
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
